@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -554,7 +554,13 @@
         <option value="0">Modul 1: Analisis Log &amp; Keamanan Sistem</option>
         <option value="1">Modul 2: Konfigurasi Jaringan &amp; Firewall</option>
         <option value="2">Modul 3: Administrasi Server &amp; Layanan</option>
+        <option value="3">Modul 4: IPv4 Dasar &amp; Subnetting FLSM/CIDR</option>
+        <option value="4">Modul 5: Pengkabelan UTP &amp; Instalasi Wi-Fi</option>
+        <option value="5">Modul 6: Dasar Keamanan Jaringan</option>
+        <option value="6">Modul 7: Dasar Linux Server &amp; CLI</option>
+        <option value="7">Modul 8: SSH, UFW &amp; Nginx</option>
       </select>
+      
 
       <div id="vmStatusPill" class="status-pill" role="status" aria-live="polite">
         <span class="status-dot"></span>
@@ -868,11 +874,38 @@ summary = Counter(line.split()[2] for line in lines)
 print("Ringkasan Event Log:", dict(summary))
 print("Anomali terdeteksi: 2 ERROR, 1 WARN")`,
 
-      "firewall_rules.conf": `# Konfigurasi Firewall Lokal Workstation 01
+            "firewall_rules.conf": `# Konfigurasi Firewall Lokal Workstation 01
 DEFAULT_POLICY=DROP
 ALLOW_INBOUND_SSH=192.168.56.0/24:22
 ALLOW_OUTBOUND_DNS=53
 BLOCK_IP=192.168.56.99`
+    };
+
+    /* File sistem — tidak tampil di File Explorer, hanya bisa di-`cat` */
+    const SYSTEM_FILES = {
+      "/etc/os-release": `PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+VERSION_CODENAME=bookworm
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"`,
+      "/proc/cpuinfo": `processor\t: 0
+vendor_id\t: GenuineIntel
+cpu family\t: 6
+model\t\t: 158
+model name\t: Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz
+cpu MHz\t\t: 3200.000
+cache size\t: 6144 KB`,
+      "/proc/meminfo": `MemTotal:        4096000 kB
+MemFree:         2048000 kB
+MemAvailable:    3072000 kB
+Buffers:          102400 kB
+Cached:           512000 kB`,
+      "/etc/hosts": `127.0.0.1\tlocalhost
+192.168.56.10\tserver-a.local server-a
+192.168.56.20\tserver-b.local server-b`
     };
 
     /* ========================================================================
@@ -936,6 +969,107 @@ BLOCK_IP=192.168.56.99`
           answers: ["22", "port 22"],
           hint: "Lihat output systemctl status sshd atau baris log INFO layanan sshd."
         }
+      },
+      {
+        badge: "LAB MANDIRI • TKJ-01-XI",
+        title: "IPv4 Dasar & Subnetting FLSM/CIDR",
+        desc: "Hitung pembagian subnet /26 dari 192.168.10.0/24, periksa alamat IP aktif, dan uji koneksi ke gateway lokal.",
+        steps: [
+          { title: "Langkah 1: Hitung Subnet /26", desc: "Bagi 192.168.10.0/24 menjadi 4 subnet sama besar.", cmd: "ipcalc 192.168.10.0/26" },
+          { title: "Langkah 2: Periksa IP Aktif", desc: "Tampilkan alamat IP dan prefix pada antarmuka LAN.", cmd: "ip -br addr" },
+          { title: "Langkah 3: Uji Gateway", desc: "Kirim 4 paket ping ke gateway lokal.", cmd: "ping -c 4 192.168.10.1" },
+          { title: "Langkah 4: Keluar Sesi", desc: "Akhiri sesi terminal dengan perintah exit.", cmd: "exit" }
+        ],
+        requiredCmds: ["ipcalc 192.168.10.0/26", "ip -br addr", "ping -c 4 192.168.10.1", "exit"],
+        question: {
+          prompt: "Berapa jumlah host valid pada prefix /26?",
+          answers: ["62", "enam puluh dua"],
+          hint: "Total alamat /26 = 64, dikurangi network dan broadcast = 62."
+        }
+      },
+      {
+        badge: "LAB MANDIRI • TKJ-02-XI",
+        title: "Pengkabelan UTP & Instalasi Wi-Fi Dasar",
+        desc: "Periksa status link fisik Ethernet, pindai SSID Wi-Fi sekitar, dan uji stabilitas koneksi ke gateway.",
+        steps: [
+          { title: "Langkah 1: Cek Link Fisik", desc: "Pastikan antarmuka Ethernet berstatus UP.", cmd: "ip -br link" },
+          { title: "Langkah 2: Pindai SSID Wi-Fi", desc: "Lihat SSID sekitar beserta keamanannya.", cmd: "nmcli dev wifi list" },
+          { title: "Langkah 3: Uji Stabil Koneksi", desc: "Kirim 10 paket ping ke gateway.", cmd: "ping -c 10 192.168.10.1" },
+          { title: "Langkah 4: Keluar Sesi", desc: "Akhiri sesi terminal dengan perintah exit.", cmd: "exit" }
+        ],
+        requiredCmds: ["ip -br link", "nmcli dev wifi list", "ping -c 10 192.168.10.1", "exit"],
+        question: {
+          prompt: "Berapa meter jarak maksimal standar kabel UTP Cat5e/Cat6?",
+          answers: ["100", "100 m", "100 meter", "100m"],
+          hint: "Standar IEEE 802.3 menetapkan batas 100 meter untuk kabel twisted pair."
+        }
+      },
+      {
+        badge: "LAB MANDIRI • TKJ-03-XI",
+        title: "Dasar Keamanan Jaringan & Audit Port",
+        desc: "Identifikasi port terbuka, cek status firewall host, dan pantau riwayat login pengguna pada Workstation 01.",
+        steps: [
+          { title: "Langkah 1: Daftar Port Terbuka", desc: "Lihat soket TCP/UDP yang sedang listening.", cmd: "ss -tulpn" },
+          { title: "Langkah 2: Cek Status Firewall", desc: "Periksa apakah UFW aktif pada host.", cmd: "sudo ufw status" },
+          { title: "Langkah 3: Riwayat Login", desc: "Lihat pengguna aktif dan 5 login terakhir.", cmd: "who && last -n 5" },
+          { title: "Langkah 4: Keluar Sesi", desc: "Akhiri sesi terminal dengan perintah exit.", cmd: "exit" }
+        ],
+        requiredCmds: ["ss -tulpn", "sudo ufw status", "who && last -n 5", "exit"],
+        question: {
+          prompt: "Apa nama prinsip keamanan yang menjaga Confidentiality, Integrity, dan Availability?",
+          answers: ["cia", "cia triad", "cia triade"],
+          hint: "Baca materi e-learning bagian 'CIA Triad'."
+        }
+      },
+      {
+        badge: "LAB MANDIRI • TKJ-ASJ-05-XI",
+        title: "Dasar Linux Server, CLI & Manajemen Paket",
+        desc: "Periksa informasi sistem, buat folder kerja dengan permission aman, dan perbarui indeks repositori APT.",
+        steps: [
+          { title: "Langkah 1: Info Sistem Operasi", desc: "Lihat nama dan versi distribusi Linux yang terpasang.", cmd: "cat /etc/os-release" },
+          { title: "Langkah 2: Cek Kapasitas & Memori", desc: "Periksa ruang disk dan penggunaan RAM.", cmd: "df -h && free -h" },
+          { title: "Langkah 3: Buat Folder & Permission", desc: "Buat folder kerja dengan permission 750.", cmd: "mkdir -p ~/praktik-tkj && chmod 750 ~/praktik-tkj" },
+          { title: "Langkah 4: Perbarui APT", desc: "Sinkronkan indeks repositori paket.", cmd: "sudo apt update" },
+          { title: "Langkah 5: Keluar Sesi", desc: "Akhiri sesi terminal dengan perintah exit.", cmd: "exit" }
+        ],
+        requiredCmds: [
+          "cat /etc/os-release",
+          "df -h && free -h",
+          "mkdir -p ~/praktik-tkj && chmod 750 ~/praktik-tkj",
+          "sudo apt update",
+          "exit"
+        ],
+        question: {
+          prompt: "Direktori utama penyimpanan file konfigurasi sistem di Linux adalah?",
+          answers: ["/etc", "etc"],
+          hint: "Lihat tabel perintah dasar Linux di e-learning."
+        }
+      },
+      {
+        badge: "LAB MANDIRI • TKJ-ASJ-05-XII",
+        title: "Konfigurasi SSH, Firewall UFW & Nginx",
+        desc: "Install layanan inti, cek daemon SSH, aktifkan UFW dengan aturan minimal, lalu uji web server Nginx.",
+        steps: [
+          { title: "Langkah 1: Install Paket Inti", desc: "Pasang OpenSSH, UFW, dan Nginx.", cmd: "sudo apt install -y openssh-server ufw nginx" },
+          { title: "Langkah 2: Cek Status SSHD", desc: "Pastikan daemon SSH aktif dan berjalan.", cmd: "systemctl status sshd" },
+          { title: "Langkah 3: Aktifkan UFW & Izinkan Layanan", desc: "Terapkan default deny, izinkan SSH & Nginx HTTP, lalu aktifkan firewall.", cmd: "sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw --force enable" },
+          { title: "Langkah 4: Verifikasi UFW", desc: "Pastikan aturan firewall sudah terpasang.", cmd: "sudo ufw status" },
+          { title: "Langkah 5: Uji Web Server Nginx", desc: "Pastikan Nginx merespons HTTP 200.", cmd: "curl -I http://localhost" },
+          { title: "Langkah 6: Keluar Sesi", desc: "Akhiri sesi terminal dengan perintah exit.", cmd: "exit" }
+        ],
+        requiredCmds: [
+          "sudo apt install -y openssh-server ufw nginx",
+          "systemctl status sshd",
+          "sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw --force enable",
+          "sudo ufw status",
+          "curl -I http://localhost",
+          "exit"
+        ],
+        question: {
+          prompt: "Berapa nomor port HTTP standar yang dilayani Nginx?",
+          answers: ["80", "port 80"],
+          hint: "Nginx melayani HTTP di port 80 dan HTTPS di port 443."
+        }
       }
     ];
 
@@ -953,13 +1087,19 @@ BLOCK_IP=192.168.56.99`
     /* ========================================================================
        NORMALISASI COMMAND & ALIAS
        ======================================================================== */
-    const CMD_ALIASES = {
+        const CMD_ALIASES = {
       "ls -la": "ls",
       "ls -l": "ls",
       "ls -al": "ls",
       "ip addr": "ip a",
       "ip address": "ip a",
       "ifconfig": "ip a",
+      "ip -br a": "ip -br addr",
+      "ip addr show": "ip -br addr",
+      "ip link": "ip -br link",
+      "ip link show": "ip -br link",
+      "nmcli device wifi list": "nmcli dev wifi list",
+      "ufw status": "sudo ufw status",
       "systemctl status ssh": "systemctl status sshd",
       "logout": "exit"
     };
@@ -975,14 +1115,25 @@ BLOCK_IP=192.168.56.99`
     /* ========================================================================
        INISIALISASI
        ======================================================================== */
-    async function init() {
-      resetTerminalHistory();          // tampilkan welcome segera
+        async function init() {
+      resetTerminalHistory();
       setupWindowDragging();
       setupModalKeyboard();
       await probeApi();
       await loadFileList();
-      renderModule(0);
-      selectFile("system_events.log");
+
+      // Baca parameter URL: index.html?module=3
+      const params = new URLSearchParams(window.location.search);
+      const modParam = params.get("module");
+      const startIdx =
+        modParam !== null && LAB_MODULES[Number(modParam)] ? Number(modParam) : 0;
+
+      document.getElementById("moduleSelector").value = String(startIdx);
+      renderModule(startIdx);
+
+      // Pilih file default hanya jika modul lama (0–2)
+      if (startIdx <= 2) selectFile("system_events.log");
+
       updateClock();
       setInterval(updateClock, 15000);
       focusTerminalInput();
@@ -1265,10 +1416,11 @@ BLOCK_IP=192.168.56.99`
       }
       if (cmd === "clear") return { clear: true };
 
-      const catMatch = cmd.match(/^cat\s+(.+)$/);
+            const catMatch = cmd.match(/^cat\s+(.+)$/);
       if (catMatch) {
         const fname = catMatch[1].trim();
-        if (LAB_FILES[fname]) return { output: LAB_FILES[fname] };
+        if (LAB_FILES[fname])    return { output: LAB_FILES[fname] };
+        if (SYSTEM_FILES[fname]) return { output: SYSTEM_FILES[fname] };
         return { output: `cat: ${fname}: No such file or directory`, error: true };
       }
 
@@ -1288,7 +1440,7 @@ BLOCK_IP=192.168.56.99`
           "Anomali terdeteksi: 2 ERROR, 1 WARN"
         };
       }
-      if (cmd === "systemctl status sshd") {
+            if (cmd === "systemctl status sshd") {
         return { output:
           "● sshd.service - OpenSSH server daemon\n" +
           "   Loaded: loaded (/lib/systemd/system/sshd.service; enabled)\n" +
@@ -1304,8 +1456,124 @@ BLOCK_IP=192.168.56.99`
           "    inet 192.168.56.101/24 brd 192.168.56.255 scope global eth0"
         };
       }
+      /* ===== HANDLER BARU UNTUK 5 MODUL TAMBAHAN ===== */
+      if (cmd.startsWith("ipcalc ")) {
+        return { output:
+          "Address:   192.168.10.0         11000000.10101000.00001010.00000000\n" +
+          "Netmask:   255.255.255.192 = 26 11111111.11111111.11111111.11000000\n" +
+          "Wildcard:  0.0.0.63             00000000.00000000.00000000.00111111\n" +
+          "=>\n" +
+          "Network:   192.168.10.0/26\n" +
+          "HostMin:   192.168.10.1\n" +
+          "HostMax:   192.168.10.62\n" +
+          "Broadcast: 192.168.10.63\n" +
+          "Hosts/Net: 62"
+        };
+      }
+      if (cmd === "ip -br addr") {
+        return { output:
+          "lo               UNKNOWN        127.0.0.1/8 ::1/128\n" +
+          "eth0             UP             192.168.10.10/26 fe80::a00:27ff:fe4e:66a1/64"
+        };
+      }
+      if (cmd === "ip -br link") {
+        return { output:
+          "lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>\n" +
+          "eth0             UP             08:00:27:4e:66:a1 <BROADCAST,MULTICAST,UP,LOWER_UP>"
+        };
+      }
+      if (cmd === "nmcli dev wifi list") {
+        return { output:
+          "IN-USE  BSSID              SSID              MODE   CHAN  RATE       SIGNAL  BARS  SECURITY\n" +
+          "        A0:B1:C2:D3:E4:F5  LAB-TKJ-01        Infra  6     270 Mbit/s 82      ▂▄▆█  WPA2\n" +
+          "        A0:B1:C2:D3:E4:F6  LAB-TKJ-02        Infra  11    270 Mbit/s 74      ▂▄▆_  WPA2\n" +
+          "        A0:B1:C2:D3:E4:F7  Ruang-Guru        Infra  1     130 Mbit/s 58      ▂▄__  WPA2"
+        };
+      }
+      if (cmd === "ss -tulpn") {
+        return { output:
+          "Netid  State   Recv-Q  Send-Q   Local Address:Port    Peer Address:Port  Process\n" +
+          "tcp    LISTEN  0       128      0.0.0.0:22            0.0.0.0:*          users:((\"sshd\",pid=1042,fd=3))\n" +
+          "tcp    LISTEN  0       511      0.0.0.0:80            0.0.0.0:*          users:((\"nginx\",pid=2103,fd=6))\n" +
+          "tcp    LISTEN  0       128      127.0.0.1:3306        0.0.0.0:*          users:((\"mariadbd\",pid=1850,fd=21))"
+        };
+      }
+      if (cmd === "sudo ufw status" || cmd === "sudo ufw status verbose") {
+        return { output:
+          "Status: active\n\n" +
+          "To                         Action      From\n" +
+          "--                         ------      ----\n" +
+          "OpenSSH                    ALLOW       Anywhere\n" +
+          "Nginx HTTP                 ALLOW       Anywhere\n" +
+          "OpenSSH (v6)               ALLOW       Anywhere (v6)\n" +
+          "Nginx HTTP (v6)            ALLOW       Anywhere (v6)"
+        };
+      }
+      if (cmd === "who && last -n 5") {
+        return { output:
+          "student  tty7         2026-12-10 08:15 (:0)\n" +
+          "student  pts/0        2026-12-10 08:16 (192.168.56.101)\n" +
+          "student  pts/0        Thu Dec 10 08:15   still logged in\n" +
+          "student  pts/1        192.168.56.101   Thu Dec 10 07:55 - 08:15  (00:20)\n" +
+          "reboot   system boot  6.1.0-18-amd64  Thu Dec 10 07:40   still running"
+        };
+      }
+      if (cmd === "df -h && free -h") {
+        return { output:
+          "Filesystem      Size  Used Avail Use% Mounted on\n" +
+          "/dev/sda1        50G   12G   36G  25% /\n" +
+          "tmpfs           2.0G  1.1M  2.0G   1% /run\n" +
+          "               total        used        free      shared  buff/cache   available\n" +
+          "Mem:           4.0Gi       1.2Gi       2.0Gi        12Mi       800Mi       2.6Gi\n" +
+          "Swap:          1.0Gi          0B       1.0Gi"
+        };
+      }
+      if (cmd === "mkdir -p ~/praktik-tkj && chmod 750 ~/praktik-tkj") {
+        return { output: "(tidak ada output — folder ~/praktik-tkj dibuat dengan permission 750)" };
+      }
+      if (cmd === "sudo apt update") {
+        return { output:
+          "Hit:1 http://deb.debian.org/debian bookworm InRelease\n" +
+          "Hit:2 http://security.debian.org/debian-security bookworm-security InRelease\n" +
+          "Reading package lists... Done\n" +
+          "All packages are up to date."
+        };
+      }
+      if (cmd === "sudo apt install -y openssh-server ufw nginx") {
+        return { output:
+          "Reading package lists... Done\n" +
+          "Building dependency tree... Done\n" +
+          "nginx is already the newest version (1.22.1-9).\n" +
+          "openssh-server is already the newest version (1:9.2p1-2).\n" +
+          "ufw is already the newest version (0.36.2-1).\n" +
+          "0 upgraded, 0 newly installed, 0 to remove."
+        };
+      }
+      if (cmd === "sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw --force enable") {
+        return { output:
+          "Rules updated\n" +
+          "Rules updated (v6)\n" +
+          "Rules updated\n" +
+          "Rules updated (v6)\n" +
+          "Firewall is active and enabled on system startup"
+        };
+      }
+      if (cmd === "curl -I http://localhost") {
+        return { output:
+          "HTTP/1.1 200 OK\n" +
+          "Server: nginx/1.22.1\n" +
+          "Date: Thu, 10 Dec 2026 08:20:00 GMT\n" +
+          "Content-Type: text/html\n" +
+          "Content-Length: 38\n" +
+          "Last-Modified: Thu, 10 Dec 2026 08:18:00 GMT\n" +
+          "Connection: keep-alive\n" +
+          "Accept-Ranges: bytes"
+        };
+      }
+      /* ===== AKHIR HANDLER BARU ===== */
       return { output: `bash: ${cmd}: perintah tidak dikenal. Ketik 'help' untuk bantuan.`, warn: true };
     }
+      
 
     /* ========================================================================
        VERIFIKASI (COMMAND + CHECKLIST + SOAL)
