@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual Lab Mandiri — Lingkungan Praktik Siswa </title>
+  <title>Virtual Lab Mandiri — Lingkungan Praktik Siswa</title>
   <style>
     :root {
       --bg-topbar: #3A3A3A;
@@ -321,6 +321,19 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
+    .edu77-footer {
+      text-align: center;
+      padding: 10px 14px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      background: #F8FAFC;
+      flex-shrink: 0;
+      line-height: 1.45;
+    }
+    .edu77-footer a { color: var(--primary-blue); text-decoration: none; font-weight: 600; }
+    .edu77-footer a:hover { text-decoration: underline; }
+
     .lab-header { margin-bottom: 14px; }
     .lab-badge {
       display: inline-block; font-size: 11px; font-weight: 600;
@@ -560,7 +573,6 @@
         <option value="6">Modul 7: Dasar Linux Server &amp; CLI</option>
         <option value="7">Modul 8: SSH, UFW &amp; Nginx</option>
       </select>
-      
 
       <div id="vmStatusPill" class="status-pill" role="status" aria-live="polite">
         <span class="status-dot"></span>
@@ -700,8 +712,6 @@
           </div>
 
           <div id="stepsContainer"></div>
-
-          <!-- Soal jawaban pendek, ditampilkan di bawah langkah terakhir -->
           <div id="questionContainer"></div>
 
           <div class="verify-section">
@@ -784,6 +794,12 @@
           </div>
         </div>
       </div>
+
+      <footer class="edu77-footer edu77-branding">
+        &copy; 2026 <strong>edu77</strong> — Virtual Lab Mandiri Siswa.
+        Dikembangkan untuk pembelajaran jaringan lokal &amp; praktikum laboratorium.<br />
+        Dilindungi lisensi <a href="LICENSE" target="_blank" rel="noopener">CC BY-NC 4.0</a> (Non-Komersial &amp; Wajib Atribusi).
+      </footer>
     </aside>
   </main>
 
@@ -803,9 +819,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite">Tersalin ke clipboard</div>
 
   <script>
-    /* ========================================================================
-       KONFIGURASI API
-       ======================================================================== */
     const API_CONFIG = {
       baseUrl: "/api",
       timeoutMs: 4000,
@@ -854,9 +867,6 @@
         : "Backend tidak terjangkau — memakai simulasi lokal di browser.";
     }
 
-    /* ========================================================================
-       DATA SIMULASI LOKAL (FALLBACK)
-       ======================================================================== */
     const LAB_FILES = {
       "system_events.log": `2026-12-10 08:15:01 INFO  service=auth    status=running  msg="Session initialized for student"
 2026-12-10 08:16:12 WARN  service=network status=degraded msg="High latency detected on eth0"
@@ -874,47 +884,25 @@ summary = Counter(line.split()[2] for line in lines)
 print("Ringkasan Event Log:", dict(summary))
 print("Anomali terdeteksi: 2 ERROR, 1 WARN")`,
 
-            "firewall_rules.conf": `# Konfigurasi Firewall Lokal Workstation 01
+      "firewall_rules.conf": `# Konfigurasi Firewall Lokal Workstation 01
 DEFAULT_POLICY=DROP
 ALLOW_INBOUND_SSH=192.168.56.0/24:22
 ALLOW_OUTBOUND_DNS=53
 BLOCK_IP=192.168.56.99`
     };
 
-    /* File sistem — tidak tampil di File Explorer, hanya bisa di-`cat` */
     const SYSTEM_FILES = {
       "/etc/os-release": `PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
 NAME="Debian GNU/Linux"
 VERSION_ID="12"
 VERSION="12 (bookworm)"
 VERSION_CODENAME=bookworm
-ID=debian
-HOME_URL="https://www.debian.org/"
-SUPPORT_URL="https://www.debian.org/support"`,
-      "/proc/cpuinfo": `processor\t: 0
-vendor_id\t: GenuineIntel
-cpu family\t: 6
-model\t\t: 158
-model name\t: Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz
-cpu MHz\t\t: 3200.000
-cache size\t: 6144 KB`,
-      "/proc/meminfo": `MemTotal:        4096000 kB
-MemFree:         2048000 kB
-MemAvailable:    3072000 kB
-Buffers:          102400 kB
-Cached:           512000 kB`,
-      "/etc/hosts": `127.0.0.1\tlocalhost
-192.168.56.10\tserver-a.local server-a
-192.168.56.20\tserver-b.local server-b`
+ID=debian`,
+      "/proc/cpuinfo": `processor\t: 0\nmodel name\t: Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz`,
+      "/proc/meminfo": `MemTotal:        4096000 kB\nMemAvailable:    3072000 kB`,
+      "/etc/hosts": `127.0.0.1\tlocalhost\n192.168.56.10\tserver-a.local server-a\n192.168.56.20\tserver-b.local server-b`
     };
 
-    /* ========================================================================
-       MODUL PRAKTIK
-       Setiap modul:
-         - steps: langkah praktik (langkah TERAKHIR = perintah exit)
-         - requiredCmds: perintah wajib (termasuk exit)
-         - question: soal jawaban pendek (prompt, answers[], hint)
-       ======================================================================== */
     const LAB_MODULES = [
       {
         badge: "LAB MANDIRI • MODUL 1",
@@ -1073,9 +1061,6 @@ Cached:           512000 kB`,
       }
     ];
 
-    /* ========================================================================
-       STATE
-       ======================================================================== */
     let currentModuleIdx = 0;
     let executedCommands = new Set();
     let completedSteps = new Set();
@@ -1084,10 +1069,7 @@ Cached:           512000 kB`,
     let commandHistory = [];
     let historyCursor = -1;
 
-    /* ========================================================================
-       NORMALISASI COMMAND & ALIAS
-       ======================================================================== */
-        const CMD_ALIASES = {
+    const CMD_ALIASES = {
       "ls -la": "ls",
       "ls -l": "ls",
       "ls -al": "ls",
@@ -1112,17 +1094,13 @@ Cached:           512000 kB`,
       return CMD_ALIASES[n] || n;
     }
 
-    /* ========================================================================
-       INISIALISASI
-       ======================================================================== */
-        async function init() {
+    async function init() {
       resetTerminalHistory();
       setupWindowDragging();
       setupModalKeyboard();
       await probeApi();
       await loadFileList();
 
-      // Baca parameter URL: index.html?module=3
       const params = new URLSearchParams(window.location.search);
       const modParam = params.get("module");
       const startIdx =
@@ -1131,7 +1109,6 @@ Cached:           512000 kB`,
       document.getElementById("moduleSelector").value = String(startIdx);
       renderModule(startIdx);
 
-      // Pilih file default hanya jika modul lama (0–2)
       if (startIdx <= 2) selectFile("system_events.log");
 
       updateClock();
@@ -1139,9 +1116,6 @@ Cached:           512000 kB`,
       focusTerminalInput();
     }
 
-    /* ========================================================================
-       TERMINAL — RESET & WELCOME
-       ======================================================================== */
     const termInput = document.getElementById("termInput");
     const termHistory = document.getElementById("terminalHistory");
     const termBody = document.getElementById("terminalBody");
@@ -1160,9 +1134,6 @@ Cached:           512000 kB`,
       termHistory.appendChild(div);
     }
 
-    /* ========================================================================
-       MODUL & LANGKAH
-       ======================================================================== */
     function renderModule(idx) {
       currentModuleIdx = idx;
       completedSteps.clear();
@@ -1171,7 +1142,6 @@ Cached:           512000 kB`,
       commandHistory = [];
       historyCursor = -1;
 
-      // Terminal otomatis reset saat pindah modul
       resetTerminalHistory();
 
       const mod = LAB_MODULES[idx];
@@ -1183,7 +1153,6 @@ Cached:           512000 kB`,
       resBox.className = "verify-result";
       resBox.textContent = "";
 
-      // Render langkah
       const container = document.getElementById("stepsContainer");
       container.innerHTML = "";
       mod.steps.forEach((step, i) => {
@@ -1204,9 +1173,7 @@ Cached:           512000 kB`,
         container.appendChild(card);
       });
 
-      // Render soal di bawah langkah terakhir
       renderQuestion(mod);
-
       updateProgress();
       focusTerminalInput();
     }
@@ -1293,9 +1260,6 @@ Cached:           512000 kB`,
       document.getElementById("progressBar").setAttribute("aria-valuenow", String(pct));
     }
 
-    /* ========================================================================
-       TERMINAL — INPUT & EKSEKUSI
-       ======================================================================== */
     termInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         const raw = termInput.value;
@@ -1328,7 +1292,6 @@ Cached:           512000 kB`,
 
       appendTermLine(`<span class="term-prompt">student@lab:~$</span> ${escapeHtml(rawCmd)}`);
 
-      /* --- Perintah exit: reset terminal ke kondisi awal --- */
       if (canonical === "exit") {
         executedCommands.add("exit");
         markStepsForCmd("exit");
@@ -1393,7 +1356,6 @@ Cached:           512000 kB`,
       appendTermLine(`<span class="${cls}">${escapeHtml(result.output || "")}</span>`);
     }
 
-    /* ---------- SIMULASI LOKAL (fallback) ---------- */
     function simulateLocalCommand(cmd) {
       if (cmd === "help") {
         return { output:
@@ -1416,7 +1378,7 @@ Cached:           512000 kB`,
       }
       if (cmd === "clear") return { clear: true };
 
-            const catMatch = cmd.match(/^cat\s+(.+)$/);
+      const catMatch = cmd.match(/^cat\s+(.+)$/);
       if (catMatch) {
         const fname = catMatch[1].trim();
         if (LAB_FILES[fname])    return { output: LAB_FILES[fname] };
@@ -1440,7 +1402,7 @@ Cached:           512000 kB`,
           "Anomali terdeteksi: 2 ERROR, 1 WARN"
         };
       }
-            if (cmd === "systemctl status sshd") {
+      if (cmd === "systemctl status sshd") {
         return { output:
           "● sshd.service - OpenSSH server daemon\n" +
           "   Loaded: loaded (/lib/systemd/system/sshd.service; enabled)\n" +
@@ -1456,13 +1418,10 @@ Cached:           512000 kB`,
           "    inet 192.168.56.101/24 brd 192.168.56.255 scope global eth0"
         };
       }
-      /* ===== HANDLER BARU UNTUK 5 MODUL TAMBAHAN ===== */
       if (cmd.startsWith("ipcalc ")) {
         return { output:
           "Address:   192.168.10.0         11000000.10101000.00001010.00000000\n" +
           "Netmask:   255.255.255.192 = 26 11111111.11111111.11111111.11000000\n" +
-          "Wildcard:  0.0.0.63             00000000.00000000.00000000.00111111\n" +
-          "=>\n" +
           "Network:   192.168.10.0/26\n" +
           "HostMin:   192.168.10.1\n" +
           "HostMax:   192.168.10.62\n" +
@@ -1482,108 +1441,71 @@ Cached:           512000 kB`,
           "eth0             UP             08:00:27:4e:66:a1 <BROADCAST,MULTICAST,UP,LOWER_UP>"
         };
       }
+      if (cmd.startsWith("ping ")) {
+        return { output:
+          "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n" +
+          "64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.2 ms\n" +
+          "--- 192.168.10.1 ping statistics ---\n" +
+          "0% packet loss, rtt min/avg/max = 1.1/1.3/1.6 ms"
+        };
+      }
       if (cmd === "nmcli dev wifi list") {
         return { output:
           "IN-USE  BSSID              SSID              MODE   CHAN  RATE       SIGNAL  BARS  SECURITY\n" +
           "        A0:B1:C2:D3:E4:F5  LAB-TKJ-01        Infra  6     270 Mbit/s 82      ▂▄▆█  WPA2\n" +
-          "        A0:B1:C2:D3:E4:F6  LAB-TKJ-02        Infra  11    270 Mbit/s 74      ▂▄▆_  WPA2\n" +
-          "        A0:B1:C2:D3:E4:F7  Ruang-Guru        Infra  1     130 Mbit/s 58      ▂▄__  WPA2"
+          "        A0:B1:C2:D3:E4:F6  LAB-TKJ-02        Infra  11    270 Mbit/s 74      ▂▄▆_  WPA2"
         };
       }
       if (cmd === "ss -tulpn") {
         return { output:
           "Netid  State   Recv-Q  Send-Q   Local Address:Port    Peer Address:Port  Process\n" +
           "tcp    LISTEN  0       128      0.0.0.0:22            0.0.0.0:*          users:((\"sshd\",pid=1042,fd=3))\n" +
-          "tcp    LISTEN  0       511      0.0.0.0:80            0.0.0.0:*          users:((\"nginx\",pid=2103,fd=6))\n" +
-          "tcp    LISTEN  0       128      127.0.0.1:3306        0.0.0.0:*          users:((\"mariadbd\",pid=1850,fd=21))"
+          "tcp    LISTEN  0       511      0.0.0.0:80            0.0.0.0:*          users:((\"nginx\",pid=2103,fd=6))"
         };
       }
       if (cmd === "sudo ufw status" || cmd === "sudo ufw status verbose") {
         return { output:
           "Status: active\n\n" +
           "To                         Action      From\n" +
-          "--                         ------      ----\n" +
           "OpenSSH                    ALLOW       Anywhere\n" +
-          "Nginx HTTP                 ALLOW       Anywhere\n" +
-          "OpenSSH (v6)               ALLOW       Anywhere (v6)\n" +
-          "Nginx HTTP (v6)            ALLOW       Anywhere (v6)"
+          "Nginx HTTP                 ALLOW       Anywhere"
         };
       }
       if (cmd === "who && last -n 5") {
         return { output:
           "student  tty7         2026-12-10 08:15 (:0)\n" +
-          "student  pts/0        2026-12-10 08:16 (192.168.56.101)\n" +
-          "student  pts/0        Thu Dec 10 08:15   still logged in\n" +
-          "student  pts/1        192.168.56.101   Thu Dec 10 07:55 - 08:15  (00:20)\n" +
-          "reboot   system boot  6.1.0-18-amd64  Thu Dec 10 07:40   still running"
+          "student  pts/0        2026-12-10 08:16 (192.168.56.101)"
         };
       }
       if (cmd === "df -h && free -h") {
         return { output:
           "Filesystem      Size  Used Avail Use% Mounted on\n" +
           "/dev/sda1        50G   12G   36G  25% /\n" +
-          "tmpfs           2.0G  1.1M  2.0G   1% /run\n" +
-          "               total        used        free      shared  buff/cache   available\n" +
-          "Mem:           4.0Gi       1.2Gi       2.0Gi        12Mi       800Mi       2.6Gi\n" +
-          "Swap:          1.0Gi          0B       1.0Gi"
+          "Mem:           4.0Gi       1.2Gi       2.0Gi        12Mi       800Mi       2.6Gi"
         };
       }
       if (cmd === "mkdir -p ~/praktik-tkj && chmod 750 ~/praktik-tkj") {
-        return { output: "(tidak ada output — folder ~/praktik-tkj dibuat dengan permission 750)" };
+        return { output: "(folder ~/praktik-tkj dibuat dengan permission 750)" };
       }
       if (cmd === "sudo apt update") {
-        return { output:
-          "Hit:1 http://deb.debian.org/debian bookworm InRelease\n" +
-          "Hit:2 http://security.debian.org/debian-security bookworm-security InRelease\n" +
-          "Reading package lists... Done\n" +
-          "All packages are up to date."
-        };
+        return { output: "Reading package lists... Done\nAll packages are up to date." };
       }
       if (cmd === "sudo apt install -y openssh-server ufw nginx") {
-        return { output:
-          "Reading package lists... Done\n" +
-          "Building dependency tree... Done\n" +
-          "nginx is already the newest version (1.22.1-9).\n" +
-          "openssh-server is already the newest version (1:9.2p1-2).\n" +
-          "ufw is already the newest version (0.36.2-1).\n" +
-          "0 upgraded, 0 newly installed, 0 to remove."
-        };
+        return { output: "nginx, openssh-server, dan ufw siap digunakan." };
       }
       if (cmd === "sudo ufw allow OpenSSH && sudo ufw allow 'Nginx HTTP' && sudo ufw --force enable") {
-        return { output:
-          "Rules updated\n" +
-          "Rules updated (v6)\n" +
-          "Rules updated\n" +
-          "Rules updated (v6)\n" +
-          "Firewall is active and enabled on system startup"
-        };
+        return { output: "Firewall is active and enabled on system startup" };
       }
       if (cmd === "curl -I http://localhost") {
-        return { output:
-          "HTTP/1.1 200 OK\n" +
-          "Server: nginx/1.22.1\n" +
-          "Date: Thu, 10 Dec 2026 08:20:00 GMT\n" +
-          "Content-Type: text/html\n" +
-          "Content-Length: 38\n" +
-          "Last-Modified: Thu, 10 Dec 2026 08:18:00 GMT\n" +
-          "Connection: keep-alive\n" +
-          "Accept-Ranges: bytes"
-        };
+        return { output: "HTTP/1.1 200 OK\nServer: nginx/1.22.1" };
       }
-      /* ===== AKHIR HANDLER BARU ===== */
       return { output: `bash: ${cmd}: perintah tidak dikenal. Ketik 'help' untuk bantuan.`, warn: true };
     }
-      
 
-    /* ========================================================================
-       VERIFIKASI (COMMAND + CHECKLIST + SOAL)
-       ======================================================================== */
     function verifyLabWork() {
       const mod = LAB_MODULES[currentModuleIdx];
       const missingCmds = mod.requiredCmds.filter(c => !executedCommands.has(canonicalCmd(c)));
-      const missingSteps = mod.steps
-        .map((_, i) => i)
-        .filter(i => !completedSteps.has(i));
+      const missingSteps = mod.steps.map((_, i) => i).filter(i => !completedSteps.has(i));
       const missingQuestion = mod.question && !answeredQuestion;
 
       const resBox = document.getElementById("verifyResult");
@@ -1601,9 +1523,6 @@ Cached:           512000 kB`,
       }
     }
 
-    /* ========================================================================
-       FILE EXPLORER — API + FALLBACK
-       ======================================================================== */
     let fileListCache = null;
 
     async function loadFileList() {
@@ -1652,9 +1571,6 @@ Cached:           512000 kB`,
       }
     }
 
-    /* ========================================================================
-       MANAJEMEN JENDELA
-       ======================================================================== */
     function openWindow(id) {
       const win = document.getElementById(id);
       win.classList.remove("hidden");
@@ -1721,9 +1637,6 @@ Cached:           512000 kB`,
       });
     }
 
-    /* ========================================================================
-       TAB, KREDENSIAL, MEDIA
-       ======================================================================== */
     function switchTab(tabName) {
       document.querySelectorAll(".tab-btn").forEach(b => {
         const active = b.dataset.tab === tabName;
@@ -1763,9 +1676,6 @@ Cached:           512000 kB`,
       }
     }
 
-    /* ========================================================================
-       CTRL+ALT+DEL & RESET SNAPSHOT
-       ======================================================================== */
     document.getElementById("btnCtrlAltDel").addEventListener("click", triggerCtrlAltDel);
     document.getElementById("btnResetTop").addEventListener("click", openResetModal);
 
@@ -1842,7 +1752,7 @@ Cached:           512000 kB`,
       passwordVisible = false;
 
       document.getElementById("moduleSelector").value = "0";
-      renderModule(0);   // reset terminal + langkah + soal
+      renderModule(0);
       appendTermLine(`<span class="term-success">[OK] Clean Snapshot berhasil dipulihkan. Lingkungan lab bersih kembali.</span>`);
 
       document.querySelectorAll(".vm-window").forEach(w => w.classList.remove("hidden", "active-win"));
@@ -1857,9 +1767,6 @@ Cached:           512000 kB`,
       focusTerminalInput();
     }
 
-    /* ========================================================================
-       FULLSCREEN
-       ======================================================================== */
     document.getElementById("btnFullscreen").addEventListener("click", () => {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {
@@ -1870,9 +1777,6 @@ Cached:           512000 kB`,
       }
     });
 
-    /* ========================================================================
-       UTILITAS
-       ======================================================================== */
     async function copyText(text) {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1926,9 +1830,10 @@ Cached:           512000 kB`,
 
     init();
   </script>
-  <footer class="edu77-branding" style="text-align:center;padding:18px 20px;font-size:13px;color:#475569;border-top:1px solid #e2e8f0;margin-top:24px;">
+<footer class="edu77-footer edu77-branding">
   &copy; 2026 <strong>edu77</strong> — Virtual Lab Mandiri Siswa.
-  Dikembangkan untuk pembelajaran jaringan lokal &amp; praktikum laboratorium.
+  Dikembangkan untuk pembelajaran jaringan lokal &amp; praktikum laboratorium.<br />
+  Dilindungi lisensi <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> (Non-Komersial &amp; Wajib Atribusi).
 </footer>
 </body>
 </html>
